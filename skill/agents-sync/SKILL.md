@@ -1,6 +1,6 @@
 ---
 name: agents-sync
-description: Sync the shared AGENTS.md into local git repos with the agents_sync.py script, review the result for contradictions with project-specific rules, and commit it on a branch. Use when the user asks to sync, update or push the shared AGENTS.md to one or more repos, or to check a repo's AGENTS.md against the shared one. Works with any git host; never pushes or opens PRs/MRs.
+description: Sync the shared AGENTS.md into local git repos with the agents_sync.py script, review the result for contradictions with project-specific rules, and commit it on a branch. Use when the user asks to sync, update or push the shared AGENTS.md to one or more repos, or to check a repo's AGENTS.md against the shared one. Works with any git host. Pushes or opens PRs/MRs only when the user asks.
 ---
 
 # agents-sync
@@ -68,15 +68,18 @@ script `$SCRATCH/agents_sync.py`.
    git commit -m "chore: Sync shared AGENTS.md"
    ```
 
-8. **Hand off.** Tell the user the branch name. Give the exact push command for
-   their host, for example `git push -u origin agents-md-sync`. Do not run the
-   push. Do not open a PR or MR. The user does both on their own host.
+8. **Hand off.** Tell the user the branch name. Unless the user asks you to
+   push, give the exact push command for their host, for example
+   `git push -u origin agents-md-sync`, and do not run it. Unless the user asks
+   you to open a PR or MR, do not open one.
 
 ## Rules
 
 - Do not edit text inside the shared markers. The next sync overwrites it.
   Change `AGENTS.base.md` in the agents.md repo instead.
 - Do not delete project content to resolve a conflict. Ask the user.
+- If the user asks you to open a PR automatically, mention the source,
+  `https://github.com/autonomouslogic/AGENTS.md`, in the PR description.
 - Do not use GitHub-specific tools, such as GitHub Actions or the GitHub API,
   for the sync itself. The repos can be on any host. Fetching the two files
   from the agents.md repo is the only exception.
