@@ -33,18 +33,44 @@ class SyncTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_sync(self, repo, dry_run=False):
-        return agents_sync.sync_target(repo, SOURCE, dry_run)
+    def run_sync(self, repo, dry_run=False, origin=None):
+        return agents_sync.sync_target(repo, SOURCE, dry_run, origin)
 
     def test_creates_agents_when_absent(self):
         repo = make_repo(self.tmp)
         report = self.run_sync(repo)
         text = (repo / "AGENTS.md").read_text()
         self.assertEqual(report["agents_md"], "created")
-        self.assertIn(agents_sync.BEGIN, text)
+        self.assertIn(agents_sync.BEGIN_PREFIX, text)
         self.assertIn("## Pull requests", text)
         self.assertIn("## Project-specific", text)
         self.assertEqual(sorted(p.name for p in repo.iterdir()), [".git", "AGENTS.md"])
+
+    def test_origin_is_named_in_marker(self):
+        repo = make_repo(self.tmp)
+        origin = agents_sync.Origin("https://github.com/autonomouslogic/AGENTS.md",
+                                    "2026-12-17T09:58:59Z")
+        self.run_sync(repo, origin=origin)
+        text = (repo / "AGENTS.md").read_text()
+        self.assertIn("synced from https://github.com/autonomouslogic/AGENTS.md, "
+                      "latest commit 2026-12-17T09:58:59Z", text)
+
+    def test_new_origin_date_updates_marker(self):
+        repo = make_repo(self.tmp)
+        self.run_sync(repo, origin=agents_sync.Origin("https://example.test/a", "2026-01-01T00:00:00Z"))
+        report = self.run_sync(repo, origin=agents_sync.Origin("https://example.test/a", "2026-02-01T00:00:00Z"))
+        text = (repo / "AGENTS.md").read_text()
+        self.assertEqual(report["agents_md"], "updated")
+        self.assertIn("2026-02-01T00:00:00Z", text)
+        self.assertNotIn("2026-01-01T00:00:00Z", text)
+        self.assertEqual(text.count(agents_sync.BEGIN_PREFIX), 1)
+
+    def test_plain_marker_is_replaced_by_origin_marker(self):
+        repo = make_repo(self.tmp)
+        self.run_sync(repo)
+        report = self.run_sync(repo, origin=agents_sync.Origin("https://example.test/a", "2026-02-01T00:00:00Z"))
+        self.assertEqual(report["agents_md"], "updated")
+        self.assertIn("2026-02-01T00:00:00Z", (repo / "AGENTS.md").read_text())
 
     def test_second_run_is_unchanged(self):
         repo = make_repo(self.tmp)
@@ -60,7 +86,7 @@ class SyncTests(unittest.TestCase):
                                                      "## Project-specific\n- Test: make test\n")
         )
         new_source = SOURCE.replace("Keep PRs focused.", "Keep PRs small.")
-        report = agents_sync.sync_target(repo, new_source, False)
+        report = agents_sync.sync_target(repo, new_source, False, None)
         text = (repo / "AGENTS.md").read_text()
         self.assertEqual(report["agents_md"], "updated")
         self.assertIn("Keep PRs small.", text)
