@@ -1,6 +1,6 @@
 ---
 name: agents-sync
-description: Sync the shared AGENTS.md into local git repos with the agents_sync.py script, review the result for contradictions with project-specific rules, and commit it on a branch. Use when the user asks to sync, update or push the shared AGENTS.md to one or more repos, or to check a repo's AGENTS.md against the shared one. Works with any git host. Pushes or opens PRs/MRs only when the user asks.
+description: Sync the shared AGENTS.md into local git repos with the agents_sync.py script, resolve conflicts and repeated rules against project-specific rules, and commit it on a branch. Use when the user asks to sync, update or push the shared AGENTS.md to one or more repos, or to check a repo's AGENTS.md against the shared one. Works with any git host. Pushes or opens PRs/MRs only when the user asks.
 ---
 
 # agents-sync
@@ -47,37 +47,46 @@ script `$SCRATCH/agents_sync.py`.
    Read the report. Note `overlaps`. These are project headings that also
    exist in the shared file.
 
-4. **Review for contradictions.** Read the target's `AGENTS.md`, outside the
-   `BEGIN shared AGENTS.md` and `END shared AGENTS.md` markers. This is the
-   project's own content. Compare it with the shared sections, especially
-   under the overlapping headings. Check under other headings too.
-   - If a project rule conflicts with a shared rule, tell the user. Ask how to
-     resolve it. Do not edit the shared block. Do not delete project content.
-   - If you cannot tell whether two rules conflict, ask the user. Do not guess.
+4. **Apply.** Run the same command without `--dry-run`. Do not stop if the
+   report says `unchanged`. Steps 5 and 6 can still change the file.
 
-5. **Apply.** Run the same command without `--dry-run`. If the report says
-   `unchanged`, there is nothing to commit. Tell the user and stop.
+5. **Remove shared rules that contradict the project.** Read the target's
+   `AGENTS.md` outside the `BEGIN shared AGENTS.md` and `END shared AGENTS.md`
+   markers. This is the project's own content. Check every heading, not only
+   the overlapping ones. For each shared rule that conflicts with a project
+   rule, delete the conflicting shared text from the shared block. The
+   project's rule wins. Do not ask the user.
 
-6. **Verify.** Run `git status` and `git diff`. Only `AGENTS.md` should change.
-   If anything else changed, stop and report the problem.
+6. **Remove project rules the shared block covers.** Go through the project's
+   rules outside the markers. If the shared block already states a rule,
+   delete the project's copy. The shared block keeps it. If a project rule
+   adds a detail the shared block lacks, keep only that detail. Delete any
+   heading that is left empty.
 
-7. **Commit on a branch.** Do not commit to the default branch.
+7. **Verify.** Run `git status` and `git diff`. Only `AGENTS.md` should change.
+   If anything else changed, stop and report the problem. If the apply step
+   reported `unchanged` and steps 5 and 6 changed nothing, tell the user there
+   is nothing to commit and stop.
+
+8. **Commit on a branch.** Do not commit to the default branch.
    ```
    git switch -c agents-md-sync   # if the branch already exists, switch to it instead
    git add AGENTS.md
    git commit -m "chore: Sync shared AGENTS.md"
    ```
 
-8. **Hand off.** Tell the user the branch name. Unless the user asks you to
+9. **Hand off.** Tell the user the branch name. Unless the user asks you to
    push, give the exact push command for their host, for example
    `git push -u origin agents-md-sync`, and do not run it. Unless the user asks
    you to open a PR or MR, do not open one.
 
 ## Rules
 
-- Do not edit text inside the shared markers. The next sync overwrites it.
-  Change `AGENTS.base.md` in the agents.md repo instead.
-- Do not delete project content to resolve a conflict. Ask the user.
+- Edit the shared block only to delete lines that conflict with the project
+  (step 5). Change other shared text in `AGENTS.base.md` in the agents.md repo
+  instead. The next sync rewrites the block, so run step 5 after every sync.
+- Delete project content only in step 6, and only when the shared block
+  covers it.
 - If the user asks you to open a PR automatically, mention the source,
   `https://github.com/autonomouslogic/AGENTS.md`, in the PR description.
 - Do not use GitHub-specific tools, such as GitHub Actions or the GitHub API,
