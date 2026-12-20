@@ -1,4 +1,4 @@
-# agents.md
+# AGENTS.md
 
 Keeps one shared `AGENTS.md` in sync across many git repos.
 
