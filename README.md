@@ -25,7 +25,7 @@ The sync script adds the base text to your repo's `AGENTS.md` as a separate
 section, between two marker lines:
 
 ```markdown
-<!-- BEGIN shared AGENTS.md (synced, edit the source instead) -->
+<!-- BEGIN shared AGENTS.md (synced from https://github.com/autonomouslogic/AGENTS.md, latest commit 2026-12-17T09:58:59Z, edit the source instead) -->
 ## Commits
 - Use Conventional Commits: `type: summary`.
 ...
