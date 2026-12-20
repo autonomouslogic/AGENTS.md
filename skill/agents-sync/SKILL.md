@@ -27,10 +27,18 @@ If the raw URL fails, for example with 404 on a private repo, fetch the same
 path with an authenticated GitHub client, such as `gh api`. This is the only
 exception to the GitHub-tools rule below.
 
+Get the time of the agents.md repo's latest commit on `main`. The script
+writes it into the synced block, so readers can see how old the shared rules
+are. Fetch it from the GitHub API:
+`https://api.github.com/repos/autonomouslogic/AGENTS.md/commits/main`. Read
+`commit.committer.date` from the JSON. It looks like `2026-12-17T09:58:59Z`.
+If the user names a local agents.md checkout, run
+`git -C <checkout> log -1 --format=%cI main` instead.
+
 Save both files in a new, empty scratch directory outside the target repo. Do
 not add them to the repo. Run the script with `python3 -I`. Read its docstring
-for the options. This document calls the scratch directory `$SCRATCH` and the
-script `$SCRATCH/agents_sync.py`.
+for the options. This document calls the scratch directory `$SCRATCH`, the
+script `$SCRATCH/agents_sync.py`, and the commit time `$SOURCE_DATE`.
 
 ## Steps
 
@@ -42,13 +50,14 @@ script `$SCRATCH/agents_sync.py`.
 
 3. **Preview.** Run:
    ```
-   python3 -I "$SCRATCH/agents_sync.py" --source "$SCRATCH/AGENTS.base.md" --dry-run --json <target>
+   python3 -I "$SCRATCH/agents_sync.py" --source "$SCRATCH/AGENTS.base.md" --source-url https://github.com/autonomouslogic/AGENTS.md --source-date "$SOURCE_DATE" --dry-run --json <target>
    ```
    Read the report. Note `overlaps`. These are project headings that also
    exist in the shared file.
 
-4. **Apply.** Run the same command without `--dry-run`. Do not stop if the
-   report says `unchanged`. Steps 5 and 6 can still change the file.
+4. **Apply.** Run the same command without `--dry-run`, using the same
+   `--source-url` and `--source-date` values. Do not stop if the report says
+   `unchanged`. Steps 5 and 6 can still change the file.
 
 5. **Remove shared rules that contradict the project.** Read the target's
    `AGENTS.md` outside the `BEGIN shared AGENTS.md` and `END shared AGENTS.md`
@@ -91,4 +100,4 @@ script `$SCRATCH/agents_sync.py`.
   `https://github.com/autonomouslogic/AGENTS.md`, in the PR description.
 - Do not use GitHub-specific tools, such as GitHub Actions or the GitHub API,
   for the sync itself. The repos can be on any host. Fetching the two files
-  from the agents.md repo is the only exception.
+  and the commit time from the agents.md repo is the only exception.
